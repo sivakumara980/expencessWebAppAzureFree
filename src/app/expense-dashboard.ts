@@ -1,41 +1,254 @@
-import { Component } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { Component, OnInit, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
 
 interface Expense {
   id: number;
-  description: string;
+  title: string;
   category: string;
-  date: string;
   amount: number;
+  date: string;
+  location: string | null;
+  notes: string | null;
+}
+
+interface ExpenseDraft {
+  title: string;
+  category: string;
+  amount: number | null;
+  date: string;
+  location: string;
+  notes: string;
 }
 
 @Component({
   selector: 'app-root',
+  imports: [CommonModule, FormsModule],
   templateUrl: './expense-dashboard.html',
 })
-export class ExpenseDashboard {
-  readonly expenses: Expense[] = [
-    { id: 1, description: 'Office supplies', category: 'Office', date: '2026-12-01', amount: 124.5 },
-    { id: 2, description: 'Internet bill', category: 'Utilities', date: '2026-12-02', amount: 79.99 },
-    { id: 3, description: 'Team lunch', category: 'Meals', date: '2026-12-03', amount: 215.3 },
-    { id: 4, description: 'Taxi fare', category: 'Travel', date: '2026-12-04', amount: 38.75 },
-    { id: 5, description: 'Software subscription', category: 'Software', date: '2026-12-05', amount: 49 },
-    { id: 6, description: 'Hotel booking', category: 'Travel', date: '2026-12-07', amount: 680 },
-    { id: 7, description: 'Client dinner', category: 'Meals', date: '2026-12-08', amount: 186.4 },
-    { id: 8, description: 'Electricity bill', category: 'Utilities', date: '2026-12-09', amount: 112.25 },
-    { id: 9, description: 'Printer ink', category: 'Office', date: '2026-12-10', amount: 67.8 },
-    { id: 10, description: 'Conference ticket', category: 'Events', date: '2026-12-12', amount: 350 },
-  ];
+export class ExpenseDashboard implements OnInit {
+  private readonly http = inject(HttpClient);
+  private readonly apiUrl = 'https://expencessapi-fcaab7akh4ardjf6.centralindia-01.azurewebsites.net/api/Expenses';
+
+  expenses: Expense[] = [];
+  loading = false;
+  saving = false;
+  error = '';
+  modalError = '';
+  modalOpen = false;
+  editingId: number | null = null;
+  titleFilter = '';
+  amountFilter = '';
+  startDateFilter = '';
+  endDateFilter = '';
+  categoryFilter = '';
+  currentPage = 1;
+  pageSize = 20;
+  hasNextPage = false;
+  draft: ExpenseDraft = this.emptyDraft();
+
+  async ngOnInit(): Promise<void> {
+    await this.loadExpenses();
+  }
+
+  get categories(): string[] {
+    return [...new Set(this.expenses.map((expense) => expense.category))].sort();
+  }
+
+  get visibleExpenses(): Expense[] {
+    return this.categoryFilter
+      ? this.expenses.filter((expense) => expense.category === this.categoryFilter)
+      : this.expenses;
+  }
+
+  get totalAmount(): number {
+    return this.visibleExpenses.reduce((total, expense) => total + expense.amount, 0);
+  }
+
+  get averageAmount(): number {
+    return this.visibleExpenses.length ? this.totalAmount / this.visibleExpenses.length : 0;
+  }
+
+  async loadExpenses(): Promise<void> {
+    this.loading = true;
+    this.error = '';
+
+    try {
+      let expenses = await this.fetchPage(this.currentPage);
+      if (expenses.length === 0 && this.currentPage > 1) {
+        this.currentPage--;
+        expenses = await this.fetchPage(this.currentPage);
+        this.hasNextPage = false;
+      } else {
+        this.hasNextPage = expenses.length === this.pageSize;
+      }
+      this.expenses = expenses;
+    } catch (error) {
+      this.error = this.getErrorMessage(error, 'Could not load expenses. Please try again.');
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  async applyFilters(): Promise<void> {
+    this.currentPage = 1;
+    await this.loadExpenses();
+  }
+
+  async changePageSize(pageSize: number): Promise<void> {
+    this.pageSize = pageSize;
+    this.currentPage = 1;
+    await this.loadExpenses();
+  }
+
+  async previousPage(): Promise<void> {
+    if (this.currentPage <= 1 || this.loading) return;
+    this.currentPage--;
+    await this.loadExpenses();
+  }
+
+  async nextPage(): Promise<void> {
+    if (!this.hasNextPage || this.loading) return;
+    this.currentPage++;
+    await this.loadExpenses();
+  }
+
+  async resetFilters(): Promise<void> {
+    this.titleFilter = '';
+    this.amountFilter = '';
+    this.startDateFilter = '';
+    this.endDateFilter = '';
+    this.categoryFilter = '';
+    this.currentPage = 1;
+    await this.loadExpenses();
+  }
+
+  private fetchPage(pageNumber: number): Promise<Expense[]> {
+    const hasFilters = this.titleFilter.trim() || this.amountFilter || this.startDateFilter || this.endDateFilter;
+    let params = new HttpParams()
+      .set('pageNumber', pageNumber)
+      .set('pageSize', this.pageSize);
+
+    if (this.titleFilter.trim()) params = params.set('title', this.titleFilter.trim());
+    if (this.amountFilter) params = params.set('amount', this.amountFilter);
+    if (this.startDateFilter) params = params.set('startDate', this.startDateFilter);
+    if (this.endDateFilter) params = params.set('endDate', this.endDateFilter);
+
+    const endpoint = hasFilters ? `${this.apiUrl}/Search` : `${this.apiUrl}/GetAll`;
+    return firstValueFrom(this.http.get<Expense[]>(endpoint, { params }));
+  }
+
+  openCreate(): void {
+    this.editingId = null;
+    this.draft = this.emptyDraft();
+    this.modalError = '';
+    this.modalOpen = true;
+  }
+
+  openEdit(expense: Expense): void {
+    this.editingId = expense.id;
+    this.draft = {
+      title: expense.title,
+      category: expense.category,
+      amount: expense.amount,
+      date: expense.date,
+      location: expense.location ?? '',
+      notes: expense.notes ?? '',
+    };
+    this.modalError = '';
+    this.modalOpen = true;
+  }
+
+  closeModal(): void {
+    this.modalOpen = false;
+    this.modalError = '';
+  }
+
+  async saveExpense(): Promise<void> {
+    if (this.draft.amount === null || this.draft.amount < 0.01 || this.draft.amount > 999999.99) {
+      this.modalError = 'Enter an amount between 0.01 and 999,999.99.';
+      return;
+    }
+
+    const expense: Expense = {
+      id: this.editingId ?? 0,
+      title: this.draft.title.trim(),
+      category: this.draft.category.trim(),
+      amount: Number(this.draft.amount),
+      date: this.draft.date,
+      location: this.draft.location.trim(),
+      notes: this.draft.notes.trim() || null,
+    };
+
+    this.saving = true;
+    this.modalError = '';
+    try {
+      if (this.editingId === null) {
+        await firstValueFrom(this.http.post<Expense>(this.apiUrl, expense));
+        this.currentPage = 1;
+      } else {
+        await firstValueFrom(this.http.put(`${this.apiUrl}/${this.editingId}`, expense));
+      }
+      this.modalOpen = false;
+      await this.loadExpenses();
+    } catch (error) {
+      this.modalError = this.getErrorMessage(error, 'Could not save this expense. Please try again.');
+    } finally {
+      this.saving = false;
+    }
+  }
+
+  async deleteExpense(expense: Expense): Promise<void> {
+    if (!window.confirm(`Delete “${expense.title}”?`)) return;
+
+    this.error = '';
+    try {
+      await firstValueFrom(this.http.delete(`${this.apiUrl}/${expense.id}`));
+      await this.loadExpenses();
+    } catch (error) {
+      this.error = this.getErrorMessage(error, 'Could not delete this expense. Please try again.');
+    }
+  }
 
   formatCurrency(amount: number): string {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount);
   }
 
   formatDate(value: string): string {
-    return new Intl.DateTimeFormat('en-US', {
+    return new Intl.DateTimeFormat('en-IN', {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
       timeZone: 'UTC',
     }).format(new Date(`${value}T00:00:00Z`));
+  }
+
+  private emptyDraft(): ExpenseDraft {
+    const today = new Date();
+    return {
+      title: '',
+      category: '',
+      amount: null,
+      date: `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`,
+      location: '',
+      notes: '',
+    };
+  }
+
+  private getErrorMessage(error: unknown, fallback: string): string {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 0) {
+        return 'Cannot reach the API. Check the API is online and allows this site in its CORS settings.';
+      }
+      if (typeof error.error === 'string' && error.error.trim()) return error.error;
+      if (error.error && typeof error.error === 'object') {
+        const detail = error.error.detail ?? error.error.title;
+        if (typeof detail === 'string' && detail.trim()) return detail;
+      }
+      return `${fallback} (HTTP ${error.status})`;
+    }
+    return fallback;
   }
 }

@@ -1,0 +1,26 @@
+﻿<main class="expenses-page">
+  <h1>Expenses</h1>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Description</th>
+          <th scope="col">Category</th>
+          <th scope="col">Date</th>
+          <th scope="col" class="amount-column">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (expense of expenses; track expense.id) {
+          <tr>
+            <td>{{ expense.description }}</td>
+            <td>{{ expense.category }}</td>
+            <td>{{ formatDate(expense.date) }}</td>
+            <td class="amount-column">{{ formatCurrency(expense.amount) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</main>

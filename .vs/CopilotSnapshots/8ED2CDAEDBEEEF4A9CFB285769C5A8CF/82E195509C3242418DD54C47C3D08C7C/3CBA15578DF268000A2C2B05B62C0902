@@ -1,0 +1,170 @@
+﻿<main class="dashboard">
+  <header class="topbar">
+    <a class="brand" href="#expenses"><span class="brand-mark">₹</span> Pennywise</a>
+    <span class="topbar-note">Your spending, all in one place</span>
+  </header>
+
+  <section class="page-heading">
+    <div>
+      <p class="eyebrow">PERSONAL FINANCE</p>
+      <h1>Expense dashboard</h1>
+      <p class="subtitle">Review and manage your expenses.</p>
+    </div>
+    <button class="button primary-button" type="button" (click)="openCreate()">＋ Add expense</button>
+  </section>
+
+  @if (error) {
+    <div class="alert" role="alert">{{ error }}</div>
+  }
+
+  <section class="summary-grid" aria-label="Expense summary">
+    <article class="summary-card">
+      <span class="summary-label">TOTAL SPENDING</span>
+      <strong>{{ formatCurrency(totalAmount) }}</strong>
+      <small>Based on {{ visibleExpenses.length }} listed expenses</small>
+    </article>
+    <article class="summary-card">
+      <span class="summary-label">TRANSACTIONS</span>
+      <strong>{{ visibleExpenses.length }}</strong>
+      <small>Matching your current filters</small>
+    </article>
+    <article class="summary-card">
+      <span class="summary-label">AVERAGE EXPENSE</span>
+      <strong>{{ formatCurrency(averageAmount) }}</strong>
+      <small>Per transaction</small>
+    </article>
+  </section>
+
+  <section class="panel" id="expenses">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">YOUR ACTIVITY</p>
+        <h2>Expenses</h2>
+      </div>
+      <button class="button secondary-button" type="button" (click)="loadExpenses()" [disabled]="loading">
+        Refresh
+      </button>
+    </div>
+
+    <form class="filters" (ngSubmit)="loadExpenses()">
+      <label>
+        <span>Title</span>
+        <input name="title" [(ngModel)]="titleFilter" placeholder="Search title">
+      </label>
+      <label>
+        <span>Amount</span>
+        <input name="amount" [(ngModel)]="amountFilter" type="number" min="0.01" step="0.01" placeholder="Any amount">
+      </label>
+      <label>
+        <span>From</span>
+        <input name="startDate" [(ngModel)]="startDateFilter" type="date">
+      </label>
+      <label>
+        <span>To</span>
+        <input name="endDate" [(ngModel)]="endDateFilter" type="date">
+      </label>
+      <label>
+        <span>Category</span>
+        <select name="category" [(ngModel)]="categoryFilter">
+          <option value="">All categories</option>
+          @for (category of categories; track category) {
+            <option [value]="category">{{ category }}</option>
+          }
+        </select>
+      </label>
+      <div class="filter-actions">
+        <button class="button primary-button" type="submit" [disabled]="loading">Search</button>
+        <button class="button secondary-button" type="button" (click)="resetFilters()" [disabled]="loading">Reset</button>
+      </div>
+    </form>
+
+    @if (loading) {
+      <div class="empty-state" role="status">Loading expenses…</div>
+    } @else if (visibleExpenses.length === 0) {
+      <div class="empty-state">
+        <strong>No expenses found</strong>
+        <span>Try adjusting your filters or add a new expense.</span>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Description</th>
+              <th scope="col">Category</th>
+              <th scope="col">Date</th>
+              <th scope="col">Location</th>
+              <th scope="col" class="amount-column">Amount</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (expense of visibleExpenses; track expense.id) {
+              <tr>
+                <td class="description-cell">
+                  <strong>{{ expense.title }}</strong>
+                  @if (expense.notes) { <small>{{ expense.notes }}</small> }
+                </td>
+                <td><span class="category-pill">{{ expense.category }}</span></td>
+                <td class="date-cell">{{ formatDate(expense.date) }}</td>
+                <td class="location-cell">{{ expense.location || '—' }}</td>
+                <td class="amount-column amount-cell">{{ formatCurrency(expense.amount) }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button type="button" [attr.aria-label]="'Edit ' + expense.title" (click)="openEdit(expense)">Edit</button>
+                    <button type="button" class="delete-action" [attr.aria-label]="'Delete ' + expense.title" (click)="deleteExpense(expense)">Delete</button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</main>
+
+@if (modalOpen) {
+  <div class="modal-backdrop" (click)="closeModal()">
+    <section class="expense-modal" role="dialog" aria-modal="true" aria-labelledby="expense-modal-title" (click)="$event.stopPropagation()">
+      <div class="modal-heading">
+        <div>
+          <p class="eyebrow">EXPENSE DETAILS</p>
+          <h2 id="expense-modal-title">{{ editingId === null ? 'Add expense' : 'Edit expense' }}</h2>
+        </div>
+        <button class="close-button" type="button" aria-label="Close dialog" (click)="closeModal()">×</button>
+      </div>
+
+      @if (modalError) { <div class="alert" role="alert">{{ modalError }}</div> }
+
+      <form class="expense-form" (ngSubmit)="saveExpense()">
+        <label>Description
+          <input name="title" [(ngModel)]="draft.title" required minlength="2" maxlength="80" placeholder="e.g. Grocery shopping">
+        </label>
+        <div class="form-row">
+          <label>Category
+            <input name="category" [(ngModel)]="draft.category" required maxlength="40" placeholder="e.g. Food">
+          </label>
+          <label>Amount (₹)
+            <input name="amount" [(ngModel)]="draft.amount" type="number" min="0.01" max="999999.99" step="0.01" required placeholder="0.00">
+          </label>
+        </div>
+        <div class="form-row">
+          <label>Date
+            <input name="date" [(ngModel)]="draft.date" type="date" required>
+          </label>
+          <label>Location <span class="optional-label">(optional)</span>
+            <input name="location" [(ngModel)]="draft.location" maxlength="200" placeholder="Address or coordinates">
+          </label>
+        </div>
+        <label>Notes <span class="optional-label">(optional)</span>
+          <textarea name="notes" [(ngModel)]="draft.notes" maxlength="240" rows="3" placeholder="Add details"></textarea>
+        </label>
+        <div class="modal-actions">
+          <button class="button secondary-button" type="button" (click)="closeModal()" [disabled]="saving">Cancel</button>
+          <button class="button primary-button" type="submit" [disabled]="saving">{{ saving ? 'Saving…' : editingId === null ? 'Save expense' : 'Update expense' }}</button>
+        </div>
+      </form>
+    </section>
+  </div>
+}

@@ -54,6 +54,14 @@ ng e2e
 
 Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
 
-## Additional Resources
+## Expense API
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+The dashboard uses the Azure Expenses API for listing, searching, creating, updating, and deleting expenses. The API base URL is configured in `src/app/expense-dashboard.ts`.
+
+For local development, allow `http://localhost:4200` in the API App Service CORS settings. For the deployed dashboard, allow this exact origin in the API App Service's **API > CORS** settings:
+
+```text
+https://expencesswebappazurefree-3782b1ba-adc4c4gvh6gthsad.centralindia-01.azurewebsites.net
+```
+
+The API currently returns no `Access-Control-Allow-Origin` header for the deployed dashboard origin, so browser API requests will remain blocked until that origin is allowed.

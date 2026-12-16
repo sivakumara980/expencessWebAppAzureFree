@@ -1,0 +1,67 @@
+﻿:host {
+  display: block;
+  min-height: 100vh;
+  color: #1f2933;
+  background: #f5f7fa;
+  font-family: Arial, sans-serif;
+}
+
+.expenses-page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+h1 {
+  margin: 0 0 20px;
+  font-size: 28px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid #dde3ea;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #edf0f3;
+  text-align: left;
+}
+
+th {
+  color: #52606d;
+  background: #f8fafb;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+td {
+  font-size: 14px;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.amount-column {
+  text-align: right;
+}
+
+@media (max-width: 600px) {
+  .expenses-page {
+    padding: 32px 16px;
+  }
+
+  th,
+  td {
+    padding: 12px 10px;
+  }
+}
