@@ -349,8 +349,21 @@ tbody tr:last-child td {
   font-size: 10px;
 }
 
-.row-actions button:hover {
+.row-actions button:hover,
+.map-action:hover {
   background: #edf4ef;
+}
+
+.map-action {
+  display: block;
+  margin-top: 4px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: #356a54;
+  cursor: pointer;
+  font-size: 10px;
+  text-decoration: underline;
 }
 
 .row-actions .delete-action {
@@ -403,6 +416,24 @@ tbody tr:last-child td {
   border-radius: 13px;
   background: #fff;
   box-shadow: 0 22px 70px #10251d40;
+}
+
+.google-maps-link {
+  display: inline-flex;
+  margin-top: 10px;
+  color: #356a54;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.google-maps-link:hover {
+  text-decoration: underline;
+}
+
+.place-search-attribution {
+  color: #929e96;
+  font-size: 10px;
 }
 
 .close-button {
@@ -510,12 +541,6 @@ tbody tr:last-child td {
     flex: 1;
   }
 
-  .location-cell,
-  th:nth-child(4),
-  td:nth-child(4) {
-    display: none;
-  }
-
   .pagination {
     flex-wrap: wrap;
     justify-content: space-between;
@@ -534,7 +559,8 @@ tbody tr:last-child td {
     padding: 0 10px;
   }
 
-  .form-row {
+  .form-row,
+  .coordinate-fields {
     grid-template-columns: 1fr;
     gap: 14px;
   }

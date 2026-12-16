@@ -11,7 +11,14 @@ interface Expense {
   amount: number;
   date: string;
   location: string | null;
+  latLong?: string | null;
+  latlong?: string | null;
   notes: string | null;
+}
+
+interface Coordinates {
+  latitude: number;
+  longitude: number;
 }
 
 interface ExpenseDraft {
@@ -154,7 +161,7 @@ export class ExpenseDashboard implements OnInit {
       category: expense.category,
       amount: expense.amount,
       date: expense.date,
-      location: expense.location ?? '',
+      location: expense.latLong ?? expense.latlong ?? expense.location ?? '',
       notes: expense.notes ?? '',
     };
     this.modalError = '';
@@ -210,6 +217,27 @@ export class ExpenseDashboard implements OnInit {
     } catch (error) {
       this.error = this.getErrorMessage(error, 'Could not delete this expense. Please try again.');
     }
+  }
+
+  private parseCoordinates(value: string | null | undefined): Coordinates | null {
+    if (!value) return null;
+
+    const parts = value.split(',');
+    if (parts.length !== 2) return null;
+
+    const latitude = Number(parts[0].trim());
+    const longitude = Number(parts[1].trim());
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+    if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return null;
+
+    return { latitude, longitude };
+  }
+
+  getGoogleMapsUrl(value: string | null | undefined): string | null {
+    const coordinates = this.parseCoordinates(value);
+    if (!coordinates) return null;
+
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${coordinates.latitude},${coordinates.longitude}`)}`;
   }
 
   formatCurrency(amount: number): string {

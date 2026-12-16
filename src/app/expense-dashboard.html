@@ -93,7 +93,7 @@
               <th scope="col">Description</th>
               <th scope="col">Type</th>
               <th scope="col">Date</th>
-              <th scope="col">Location</th>
+              <th scope="col">Location / LatLong</th>
               <th scope="col" class="amount-column">Amount</th>
               <th scope="col"><span class="sr-only">Actions</span></th>
             </tr>
@@ -107,7 +107,11 @@
                 </td>
                 <td><span class="category-pill">{{ expense.category }}</span></td>
                 <td class="date-cell">{{ formatDate(expense.date) }}</td>
-                <td class="location-cell">{{ expense.location || '—' }}</td>
+                <td class="location-cell">
+                  @if (getGoogleMapsUrl(expense.latLong || expense.latlong || expense.location); as mapLink) {
+                    <a class="map-action" [href]="mapLink" [attr.aria-label]="'View map for ' + expense.title" target="_blank" rel="noopener noreferrer">View map ↗</a>
+                  }
+                </td>
                 <td class="amount-column amount-cell">{{ formatCurrency(expense.amount) }}</td>
                 <td>
                   <div class="row-actions">
@@ -172,6 +176,7 @@
           </label>
           <label>Location <span class="optional-label">(optional)</span>
             <input name="location" [(ngModel)]="draft.location" maxlength="200" placeholder="Address or coordinates">
+            <a class="google-maps-link" [href]="getGoogleMapsUrl(draft.location) || 'https://www.google.com/maps'" target="_blank" rel="noopener noreferrer">Open selected point in Google Maps ↗</a>
           </label>
         </div>
         <label>Notes <span class="optional-label">(optional)</span>
