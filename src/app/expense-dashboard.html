@@ -1,39 +1,26 @@
-<div class="app-shell">
-  <aside class="sidebar">
-    <a class="brand" href="#overview"><span class="brand-mark">p</span><span>pennywise</span></a>
-    <div class="nav-label">WORKSPACE</div><a class="nav-item active" href="#overview"><span class="nav-icon">◫</span> Overview</a><a class="nav-item" href="#transactions"><span class="nav-icon">↔</span> Transactions</a>
-    <div class="sidebar-bottom"><div class="help-card"><span class="help-icon">✦</span><strong>Small steps add up.</strong><p>Keep an eye on your spending and make every dollar count.</p></div><div class="profile"><div class="avatar">JD</div><div><strong>Jordan Davis</strong><small>Personal account</small></div><span class="profile-menu">···</span></div></div>
-  </aside>
-  <main class="main-content" id="overview">
-    <header class="topbar"><div class="breadcrumbs">Your workspace <span>/</span> <strong>Overview</strong></div><div class="topbar-actions"><span class="today-label">✦ &nbsp; A fresh look at your finances</span><button class="avatar small-avatar" aria-label="Account menu">JD</button></div></header>
-    <section class="page-heading"><div><div class="eyebrow">{{ todayDate | uppercase }}</div><h1>Your money, <em>in focus.</em></h1><p class="subtitle">A little clarity goes a long way. Here's where things stand.</p></div><button class="button button-primary" (click)="openCreate()"><span>＋</span> Add expense</button></section>
-    @if (error) { <div class="alert" role="alert">{{ error }}</div> }
-    <section class="summary-grid" aria-label="Monthly overview">
-      <article class="summary-card"><div class="card-top"><span class="card-label"> ABC TOTAL SPENT</span><span class="card-icon violet">↗</span></div><div class="metric">{{ formatCurrency(monthlyTotal) }}</div><div class="card-foot"><span class="status-dot"></span>{{ monthExpenses.length }} transactions this month</div><div class="sparkline" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
-      <article class="summary-card"><div class="card-top"><span class="card-label">TRANSACTIONS</span><span class="card-icon mint">↔</span></div><div class="metric">{{ monthExpenses.length }}</div><div class="card-foot muted">Logged this month</div><div class="mini-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
-      <article class="summary-card"><div class="card-top"><span class="card-label">AVERAGE SPEND</span><span class="card-icon peach">◷</span></div><div class="metric">{{ formatCurrency(averageExpense) }}</div><div class="card-foot muted">Per transaction</div><div class="card-decoration" aria-hidden="true">⌁</div></article>
-    </section>
-    <section class="content-grid">
-      <article class="panel transactions-panel" id="transactions">
-        <div class="panel-heading"><div><span class="eyebrow">YOUR ACTIVITY</span><h2>Recent transactions</h2></div><div class="month-picker"><button aria-label="Previous month" (click)="changeMonth(-1)">‹</button><span>{{ monthLabel }}</span><button aria-label="Next month" (click)="changeMonth(1)">›</button></div></div>
-        <div class="filters"><label class="search-box"><span>⌕</span><input type="search" placeholder="Search transactions..." [(ngModel)]="search" aria-label="Search transactions"></label><select [(ngModel)]="categoryFilter" aria-label="Filter by category"><option>All categories</option>@for (category of categories; track category) { <option [value]="category">{{ category }}</option> }</select></div>
-        @if (loading) { <div class="empty-state">Loading your transactions…</div> }
-        @else if (visibleExpenses.length === 0) { <div class="empty-state"><span class="empty-icon">✦</span><strong>No expenses found</strong><p>Try a different month or add your first expense.</p><button class="button button-quiet" (click)="openCreate()">＋ Add an expense</button></div> }
-        @else { <div class="table-wrap"><table><thead><tr><th>DESCRIPTION</th><th>CATEGORY</th><th>DATE</th><th class="amount-column">AMOUNT</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>
-          @for (expense of visibleExpenses; track expense.id) { <tr><td><div class="expense-name"><span class="category-icon" [ngClass]="categoryClass(expense.category)">{{ categoryIcon(expense.category) }}</span><div><strong>{{ expense.title }}</strong>@if (expense.notes) { <small>{{ expense.notes }}</small> }</div></div></td><td><span class="category-pill" [ngClass]="categoryClass(expense.category)">{{ expense.category }}</span></td><td class="date-cell">{{ formatDate(expense.date) }}</td><td class="amount-column amount-cell">−{{ formatCurrency(expense.amount) }}</td><td><div class="row-actions"><button aria-label="Edit expense" title="Edit" (click)="openEdit(expense)">✎</button><button aria-label="Delete expense" title="Delete" (click)="deleteExpense(expense)">×</button></div></td></tr> }
-        </tbody></table></div> }
-        <div class="table-footer">Showing <strong>{{ visibleExpenses.length }}</strong> of {{ monthExpenses.length }} expenses <span>All caught up <b>✓</b></span></div>
-      </article>
-      <aside class="panel category-panel"><div class="panel-heading"><div><span class="eyebrow">THE BREAKDOWN</span><h2>Spending by category</h2></div><span class="more-mark">···</span></div><div class="category-total"><strong>{{ formatCurrency(monthlyTotal) }}</strong><span>in {{ monthLabel }}</span></div>
-        @if (categoryTotals.length === 0) { <div class="empty-categories">Your category breakdown will show here.</div> }
-        @for (item of categoryTotals; track item.name) { <div class="category-row"><div class="category-row-heading"><span><i class="category-dot" [ngClass]="categoryClass(item.name)"></i>{{ item.name }}</span><strong>{{ formatCurrency(item.total) }}</strong></div><div class="progress-track"><div class="progress-value" [ngClass]="categoryClass(item.name)" [style.width.%]="categoryShare(item.total)"></div></div></div> }
-        <div class="insight-card"><span>✧</span><p><strong>You're doing great.</strong><br>Your spending is easier to understand when you log it as you go.</p></div>
-      </aside>
-    </section>
-    <footer class="page-footer">Made for a little more peace of mind <span>·</span> Pennywise</footer>
-  </main>
-</div>
-@if (modalOpen) { <div class="modal-backdrop" (click)="closeModal()"><section class="expense-modal" role="dialog" aria-modal="true" aria-labelledby="expense-modal-title" (click)="$event.stopPropagation()"><div class="modal-heading"><div><span class="eyebrow">KEEP YOUR RECORDS FRESH</span><h2 id="expense-modal-title">{{ editingId === null ? 'Add an expense' : 'Edit expense' }}</h2></div><button class="close-button" (click)="closeModal()" aria-label="Close dialog">×</button></div>
-  @if (error) { <div class="alert" role="alert">{{ error }}</div> }
-  <form (ngSubmit)="saveExpense()"><label>Description<input name="title" [(ngModel)]="draft.title" required minlength="2" maxlength="80" placeholder="e.g. Lunch with friends"></label><div class="form-row"><label>Amount<input name="amount" [(ngModel)]="draft.amount" type="number" min="0.01" max="999999.99" step="0.01" required placeholder="0.00"></label><label>Date<input name="date" [(ngModel)]="draft.date" type="date" required></label></div><label>Category<select name="category" [(ngModel)]="draft.category">@for (category of categories; track category) { <option [value]="category">{{ category }}</option> }</select></label><label>Note <span class="optional-label">(optional)</span><textarea name="notes" [(ngModel)]="draft.notes" maxlength="240" rows="2" placeholder="Add a little context"></textarea></label><div class="modal-actions"><button type="button" class="button button-quiet" (click)="closeModal()">Cancel</button><button class="button button-primary" type="submit">{{ editingId === null ? 'Save expense' : 'Update expense' }}</button></div></form>
-</section></div> }
+﻿<main class="expenses-page">
+  <h1>Expenses</h1>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Description</th>
+          <th scope="col">Category</th>
+          <th scope="col">Date</th>
+          <th scope="col" class="amount-column">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (expense of expenses; track expense.id) {
+          <tr>
+            <td>{{ expense.description }}</td>
+            <td>{{ expense.category }}</td>
+            <td>{{ formatDate(expense.date) }}</td>
+            <td class="amount-column">{{ formatCurrency(expense.amount) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</main>
