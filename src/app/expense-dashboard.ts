@@ -57,6 +57,10 @@ export class ExpenseDashboard implements OnInit {
   draft: ExpenseDraft = this.emptyDraft();
 
   async ngOnInit(): Promise<void> {
+    const today = new Date();
+    const firstDay = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 2);
+    this.startDateFilter = this.toDateInputValue(firstDay);
+    this.endDateFilter = this.toDateInputValue(today);
     await this.loadExpenses();
   }
 
@@ -254,15 +258,18 @@ export class ExpenseDashboard implements OnInit {
   }
 
   private emptyDraft(): ExpenseDraft {
-    const today = new Date();
     return {
       title: '',
       category: '',
       amount: null,
-      date: `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`,
+      date: this.toDateInputValue(new Date()),
       location: '',
       notes: '',
     };
+  }
+
+  private toDateInputValue(date: Date): string {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   }
 
   private getErrorMessage(error: unknown, fallback: string): string {
