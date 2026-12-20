@@ -92,7 +92,7 @@
             <tr>
               <th scope="col">Description</th>
               <th scope="col">Type</th>
-              <th scope="col">Date</th>
+              <th scope="col">Date &amp; Time</th>
               <th scope="col">Location / LatLong</th>
               <th scope="col" class="amount-column">Amount</th>
               <th scope="col"><span class="sr-only">Actions</span></th>
@@ -171,8 +171,8 @@
           </label>
         </div>
         <div class="form-row">
-          <label>Date
-            <input name="date" [(ngModel)]="draft.date" type="date" required>
+          <label>Date &amp; time
+            <input name="date" [(ngModel)]="draft.date" type="datetime-local" required>
           </label>
           <label>Location <span class="optional-label">(optional)</span>
             <input name="location" [(ngModel)]="draft.location" maxlength="200" placeholder="Address or coordinates">

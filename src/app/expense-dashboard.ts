@@ -3,6 +3,7 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import { environment } from '../environments/environment';
 
 interface Expense {
   id: number;
@@ -37,7 +38,7 @@ interface ExpenseDraft {
 })
 export class ExpenseDashboard implements OnInit {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'https://expencessapi-fcaab7akh4ardjf6.centralindia-01.azurewebsites.net/api/Expenses';
+  private readonly apiUrl = environment.apiUrl;
 
   expenses: Expense[] = [];
   loading = false;
@@ -164,7 +165,7 @@ export class ExpenseDashboard implements OnInit {
       title: expense.title,
       category: expense.category,
       amount: expense.amount,
-      date: expense.date,
+      date: this.toDateTimeInputValue(expense.date),
       location: expense.latLong ?? expense.latlong ?? expense.location ?? '',
       notes: expense.notes ?? '',
     };
@@ -180,6 +181,12 @@ export class ExpenseDashboard implements OnInit {
   async saveExpense(): Promise<void> {
     if (this.draft.amount === null || this.draft.amount < 0.01 || this.draft.amount > 999999.99) {
       this.modalError = 'Enter an amount between 0.01 and 999,999.99.';
+      return;
+    }
+
+    const date = new Date(this.draft.date);
+    if (!this.draft.date || Number.isNaN(date.getTime())) {
+      this.modalError = 'Select a valid date and time.';
       return;
     }
 
@@ -248,13 +255,20 @@ export class ExpenseDashboard implements OnInit {
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount);
   }
 
-  formatDate(value: string): string {
+  formatDate(value: string | null | undefined): string {
+    if (!value?.trim()) return '—';
+
+    const dateValue = value.trim();
+    const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(dateValue) ? `${dateValue}T00:00:00` : dateValue);
+    if (Number.isNaN(date.getTime())) return '—';
+
     return new Intl.DateTimeFormat('en-IN', {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
-      timeZone: 'UTC',
-    }).format(new Date(`${value}T00:00:00Z`));
+      hour: 'numeric',
+      minute: '2-digit',
+    }).format(date);
   }
 
   private emptyDraft(): ExpenseDraft {
@@ -262,7 +276,7 @@ export class ExpenseDashboard implements OnInit {
       title: '',
       category: '',
       amount: null,
-      date: this.toDateInputValue(new Date()),
+      date: this.toDateTimeInputValue(new Date().toISOString()),
       location: '',
       notes: '',
     };
@@ -270,6 +284,15 @@ export class ExpenseDashboard implements OnInit {
 
   private toDateInputValue(date: Date): string {
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  }
+
+  private toDateTimeInputValue(value: string): string {
+    const dateValue = value.trim();
+    const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(dateValue) ? `${dateValue}T00:00:00` : dateValue);
+    if (Number.isNaN(date.getTime())) return '';
+
+    const pad = (part: number) => String(part).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
   }
 
   private getErrorMessage(error: unknown, fallback: string): string {
